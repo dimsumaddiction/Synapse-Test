@@ -1,0 +1,32 @@
+{
+  "id": "ui-tweaks",
+  "name": "UI Tweaks",
+  "version": "1.0.0",
+  "author": "Synapse",
+  "description": "Visual tweaks for the interface.",
+  "category": "Interface",
+  "icon": "fluent:paint-brush-20-filled",
+  "options": [
+    {
+      "id": "compact-mode",
+      "name": "Compact mode",
+      "description": "Reduces padding for a denser layout.",
+      "type": "boolean",
+      "css": ".action-container { padding-top: 2px !important; padding-bottom: 2px !important; } .entry { padding-top: 4px !important; padding-bottom: 4px !important; }"
+    },
+    {
+      "id": "hide-logo",
+      "name": "Hide titlebar logo",
+      "description": "Hides the logo from the title bar.",
+      "type": "boolean",
+      "css": "#titlebar-logo { display: none !important; }"
+    },
+    {
+      "id": "rounded-tabs",
+      "name": "Rounded tabs",
+      "description": "Adds rounded corners to editor tabs.",
+      "type": "boolean",
+      "css": ".hw-editor-tab { border-radius: 6px !important; } .tabs-container { gap: 4px !important; padding: 4px !important; }"
+    }
+  ]
+}

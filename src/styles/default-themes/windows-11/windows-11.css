@@ -1,0 +1,183 @@
+@charset "UTF-8";
+
+/* ========================================================================
+   WINDOWS 11 FLUENT DESIGN THEME (LIGHT MODE)
+   Mica material with acrylic blur, rounded corners, and subtle shadows
+   ======================================================================== */
+
+body { background-color: transparent !important; color: #ffffff; }
+
+.hw-titlebar { background-color: transparent !important;
+  color: #ffffff;
+  border-bottom-color: rgba(0, 0, 0, 0.05);
+}
+
+.hw-button { background-color: transparent !important; 
+  color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+.hw-textbox { background-color: transparent !important; 
+  color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.hw-dialog { background-color: transparent !important; 
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* ========================================================================
+   SECTION 2: FLUENT DESIGN OVERRIDES (High specificity for visual polish)
+   Mica blur, acrylic materials, rounded corners, subtle animations
+   ======================================================================== */
+
+html body {
+  background: transparent !important;
+  color: #ffffff !important;
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif !important;
+  font-weight: 400 !important;
+}
+
+/* Title Bar - Mica material */
+html body .hw-titlebar {
+  background: transparent !important;
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+  -webkit-app-region: drag;
+  height: 32px !important;
+}
+
+html body .hw-titlebar .control {
+  background: transparent !important;
+  border-radius: 0 !important;
+  transition: background 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  width: 46px !important;
+  height: 32px !important;
+}
+
+html body .hw-titlebar .control:hover {
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+
+html body .hw-titlebar .control:active {
+  background: rgba(0, 0, 0, 0.03) !important;
+}
+
+html body .hw-titlebar .control#control-close:hover {
+  background: #c42b1c !important;
+  color: #ffffff !important;
+}
+
+/* Windows 11 Buttons - Exact Light Mode Fluent Styles */
+html body .hw-button,
+html body button:not(.hw-titlebar .control) {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.16) !important;
+  border-radius: 4px !important;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  padding: 5px 12px !important;
+  transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  cursor: pointer !important;
+}
+
+html body .hw-button:hover,
+html body button:not(.hw-titlebar .control):hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+html body .hw-button:active,
+html body button:not(.hw-titlebar .control):active {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(255, 255, 255, 0.6) !important;
+  transform: scale(0.98) !important;
+}
+
+/* Accent Buttons (Blue) */
+html body .hw-button.accent,
+html body button.accent {
+  background: #004fe1 !important;
+  color: #ffffff !important;
+  border: 1px solid transparent !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+}
+
+html body .hw-button.accent:hover,
+html body button.accent:hover {
+  background: #0046c8 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+html body .hw-button.accent:active,
+html body button.accent:active {
+  background: #003bb3 !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Text Inputs */
+html body .hw-textbox {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.16) !important;
+  border-radius: 4px !important;
+  padding: 6px 10px !important;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+html body .hw-textbox:focus-within {
+  border-bottom-color: #004fe1 !important;
+  box-shadow: 0 0 0 1px rgba(0, 79, 225, 0.3) !important;
+}
+
+/* Dialogs */
+html body .hw-dialog {
+  background: rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(40px) saturate(1.5) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(1.5) !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1) !important;
+  color: #ffffff !important;
+}
+
+/* Base Sidebars / Panels */
+html body .sidebar, 
+html body .tree,
+html body .themes,
+html body .settings,
+html body .plugins,
+html body .instances,
+html body .debug,
+html body .main-container,
+html body .hw-navigationbar, 
+html body .action-bar, 
+html body .tabs-container {
+  background: transparent !important;
+  color: #ffffff !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+html body .hw-editor-tab {
+  color: rgba(255, 255, 255, 0.6) !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+html body .hw-editor-tab.select {
+  color: #ffffff !important;
+  border-bottom: 2px solid #004fe1 !important;
+  background: rgba(0, 0, 0, 0.02) !important;
+}
+
+
+/* Force all icons/SVGs to be white */
+html body svg, html body i, html body .icon {
+  fill: #ffffff !important;
+  color: #ffffff !important;
+}

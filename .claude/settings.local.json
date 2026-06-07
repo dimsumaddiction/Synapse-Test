@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:5173)",
+      "Bash(chromium-cli *)",
+      "Read(//usr/bin/**)",
+      "Read(//usr/local/bin/**)",
+      "Bash(node --input-type=module)",
+      "Bash(pkill -f \"vite\")",
+      "Bash(curl -s http://localhost:5174)",
+      "Read(//tmp/**)",
+      "Bash(node -e ' *)",
+      "Bash(npm list *)",
+      "Bash(open -a \"Google Chrome\" \"http://localhost:5173\")",
+      "Bash(open \"http://localhost:5173\")",
+      "Bash(node *)",
+      "Read(//Users/danny/Downloads/app2/build/style/**)",
+      "Read(//Users/danny/Downloads/app2/build/style/default-themes/**)",
+      "Read(//Users/danny/Downloads/app2/build/style/hazy-trip/**)",
+      "Bash(awk NR>=3740 && NR<=3760 *)",
+      "Bash(awk NR>=3720 && NR<=3755 *)",
+      "Bash(awk NR>=3744 && NR<=3780 *)",
+      "Bash(awk NR>=340 && NR<=360 *)",
+      "Bash(awk NR>=3720 && NR<=3760 *)",
+      "Bash(python3 *)",
+      "Bash(grep *)",
+      "Bash(git -C /Users/danny/Downloads/synapse-ui-main log --oneline -5)",
+      "Bash(awk *)",
+      "Bash(screencapture -x /tmp/screenshot_proof.png)",
+      "Bash(screencapture /tmp/screenshot_proof.png)",
+      "Bash(npx sass *)",
+      "Bash(cp /Users/danny/Downloads/hw-main/custom-themes/elysian/elysian-compiled.css /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/elysian/elysian.css)",
+      "Bash(cp /Users/danny/Downloads/hw-main/custom-themes/elysian/editor.json /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/elysian/editor.json)",
+      "Bash(cp /Users/danny/Downloads/hw-main/custom-themes/glassware/glassware-compiled.css /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/glassware/glassware.css)",
+      "Bash(cp \"/Users/danny/Downloads/hw-main/custom-themes/Razer Synapse/razer-compiled.css\" /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/razer-synapse/razer-synapse.css)",
+      "Bash(cp \"/Users/danny/Downloads/hw-main/custom-themes/Razer Synapse/editor.json\" /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/razer-synapse/editor.json)",
+      "Bash(cp /Users/danny/Downloads/hw-main/custom-themes/elysian/theme.json /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/elysian/theme.json)",
+      "Bash(cp /Users/danny/Downloads/hw-main/custom-themes/glassware/theme.json /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/glassware/theme.json)",
+      "Bash(cp \"/Users/danny/Downloads/hw-main/custom-themes/Razer Synapse/theme.json\" /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/razer-synapse/theme.json)"
+    ]
+  }
+}

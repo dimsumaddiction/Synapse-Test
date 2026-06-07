@@ -1,0 +1,9 @@
+@@ -2343,7 +2343,7 @@
+                    </div>
+                </div>
+                <div className="absolute left-0 top-0 z-50 flex h-full w-full overflow-x-hidden transition-colors duration-300 pointer-events-none bg-transparent"></div>
+-               <div className="relative h-full" style={{background: '#1a1818', paddingLeft: navbarStyle === 1 ? '2rem' : '0', boxSizing: 'border-box', width: '100%'}}> {/* }/ Theme page */} <div className={pageClass('themes')}>
++               <div className="relative h-full" style={{paddingLeft: navbarStyle === 1 ? '2rem' : '0', boxSizing: 'border-box', width: '100%'}}> {/* }/ Theme page */} <div className={pageClass('themes')}>
+                        <div className="hw-multimenu flex h-full max-h-full w-full overflow-hidden min-h-0">
+                            <div className="list z-10 flex flex-col border-r lg:w-1/5">
+                                <div title={t("category-general", "General")} className="entry group flex items-center border-b py-2 px-3 transition-colors lg:gap-2

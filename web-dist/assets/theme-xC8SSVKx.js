@@ -1,0 +1,1 @@
+const e="elysian-fields",s="Elysian Fields",t=!0,i="custom",l=!0,n={id:e,name:s,stylesheet:t,editor:i,invertconsole:l};export{n as default,i as editor,e as id,l as invertconsole,s as name,t as stylesheet};

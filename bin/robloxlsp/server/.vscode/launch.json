@@ -1,0 +1,23 @@
+{
+    
+    
+    
+    "version": "0.2.0",
+    "configurations": [
+        {
+			"name": "附加",
+			"type": "lua",
+			"request": "attach",
+			"stopOnEntry": true,
+			"address": "127.0.0.1:11413",
+			"outputCapture": [
+			],
+			"sourceMaps": [
+				[
+					"./*",
+					"${workspaceFolder}/*"
+				]
+			]
+		}
+    ]
+}

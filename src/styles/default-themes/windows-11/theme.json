@@ -1,0 +1,14 @@
+{
+  "id": "windows-11",
+  "name": "Windows 11",
+  "transparencyMode": "dark",
+  "description": "Modern Fluent Design with Mica blur and acrylic materials",
+  "author": "Hollywood Code Editor",
+  "version": "2.0.0",
+  "settingOverrides": {
+    "windowTransparency": true,
+    "blurType": "mica",
+    "cornerStyle": "rounded",
+    "animationsEnabled": true
+  }
+}

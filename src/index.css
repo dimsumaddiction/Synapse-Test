@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+html[data-transparent="true"],
+html[data-transparent="true"] body,
+html[data-transparent="true"] #root {
+  background-color: transparent !important;
+  background: transparent !important;
+}
+
+::-webkit-scrollbar {
+    display: none;
+}
+
+/* Roblox Studio Auto-Complete Colors */
+.monaco-list-row:has(.symbol-icon.method) .label-name,
+.monaco-list-row:has(.symbol-icon.method) .monaco-highlighted-label {
+    color: #DCDCAA !important; /* Yellow-ish */
+}
+.monaco-list-row:has(.symbol-icon.property) .label-name,
+.monaco-list-row:has(.symbol-icon.property) .monaco-highlighted-label {
+    color: #9CDCFE !important; /* Light blue */
+}
+.monaco-list-row:has(.symbol-icon.class) .label-name,
+.monaco-list-row:has(.symbol-icon.class) .monaco-highlighted-label {
+    color: #4EC9B0 !important; /* Teal */
+}
+.monaco-list-row:has(.symbol-icon.variable) .label-name,
+.monaco-list-row:has(.symbol-icon.variable) .monaco-highlighted-label {
+    color: #569CD6 !important; /* Blue */
+}
+
+
+/* Additional overrides for custom themes mapped to Console IDs */
+.hw-titlebar .control#ban_control_close:hover {
+  color: white !important;
+  background: #ef4444 !important;
+}
+.hw-titlebar .control#ban_control_close:active {
+  background: #b91c1c !important;
+}
+.hw-titlebar .control:hover {
+  background: rgba(100, 100, 100, 0.5) !important;
+}
+.hw-titlebar .control:active {
+  background: rgba(0, 0, 0, 0.7) !important;
+}
+
