@@ -27,6 +27,8 @@ import { exec } from 'child_process'
     process.on('uncaughtException', (e) => { if (e.code === 'EIO' || e.code === 'EPIPE') return; process.exit(1); });
 })()
 
+let pendingDeepLink = null
+
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
     app.quit()
@@ -38,6 +40,12 @@ if (!gotLock) {
         if (mainWindow) showWindow()
     })
 }
+
+// Must be registered before whenReady — macOS fires open-url before the app is ready
+app.on('open-url', (event, url) => {
+    event.preventDefault()
+    handleDeepLink(url)
+})
 
 let isConnecting = false
 let msSockets = []
@@ -739,6 +747,7 @@ function createWindow() {
     })
 }
 
+
 if (process.defaultApp) {
     if (process.argv.length >= 2) {
         app.setAsDefaultProtocolClient('synx', process.execPath, [process.argv[1]])
@@ -748,7 +757,16 @@ if (process.defaultApp) {
 }
 
 function handleDeepLink(url) {
-    if (!mainWindow || mainWindow.isDestroyed()) return
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        pendingDeepLink = url
+        return
+    }
+    // If the renderer hasn't finished loading, buffer and let it pull via IPC on mount
+    if (mainWindow.webContents.isLoading()) {
+        pendingDeepLink = url
+        showWindow()
+        return
+    }
     try {
         const withoutScheme = url.replace(/^synx:\/\//, '')
         const slashIdx = withoutScheme.indexOf('/')
@@ -761,9 +779,7 @@ function handleDeepLink(url) {
             mainWindow.webContents.send('deeplink:add-bookmark', data)
             showWindow()
         }
-    } catch (err) {
-
-    }
+    } catch (err) {}
 }
 
 function initializeAppFolders() {
@@ -849,13 +865,15 @@ app.whenReady().then(() => {
 
     initializeAppFolders()
 
+    // Windows cold-launch: URL is passed as a CLI argument on first launch
+    if (!pendingDeepLink) {
+        const argUrl = process.argv.find(a => a.startsWith('synx://'))
+        if (argUrl) pendingDeepLink = argUrl
+    }
+
     createWindow()
     createTray()
 
-    app.on('open-url', (event, url) => {
-        event.preventDefault()
-        handleDeepLink(url)
-    })
 
     app.on('activate', () => {
         if (mainWindow) showWindow()
@@ -871,6 +889,7 @@ app.on('before-quit', () => {
     app.isQuitting = true
     stopLogFile()
 })
+
 
 ipcMain.on('console:open', () => {
     if (consoleWindow && !consoleWindow.isDestroyed()) {
@@ -1066,6 +1085,12 @@ ipcMain.handle('macsploit:getRobloxProcesses', async () => {
             resolve(processes)
         })
     })
+})
+
+ipcMain.handle('deeplink:consume-pending', () => {
+    const link = pendingDeepLink
+    pendingDeepLink = null
+    return link
 })
 
 ipcMain.handle('win:getSilentLaunch', () => {

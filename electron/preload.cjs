@@ -37,10 +37,11 @@ const api = {
     writeLog: (m) => ipcRenderer.send('log:write', m),
 
     onDeepLink: (callback) => {
-        ipcRenderer.on('deeplink:add-bookmark', (_, data) => {
-            callback(data)
-        })
+        const handler = (_, data) => callback(data)
+        ipcRenderer.on('deeplink:add-bookmark', handler)
+        return () => ipcRenderer.removeListener('deeplink:add-bookmark', handler)
     },
+    consumePendingDeepLink: () => ipcRenderer.invoke('deeplink:consume-pending'),
 
     notifyThemeChange: (themeName) => ipcRenderer.send('theme:change', themeName),
     onThemeChange: (callback) => {
@@ -125,6 +126,7 @@ const api = {
         ipcRenderer.on('editor:push', handler)
         return () => ipcRenderer.removeListener('editor:push', handler)
     },
+
 }
 
 if (process.contextIsolated) {

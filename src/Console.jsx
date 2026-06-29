@@ -159,7 +159,7 @@ function ConsoleWindow() {
             Clear
           </button>
           <div className="hw-textbox rounded-md px-2 py-1 grow">
-            <div className="inner flex items-center gap-2 border px-1 py-0.5">
+            <div className="inner flex items-center gap-2 px-1 py-0.5">
               <iconify-icon icon="fluent:search-20-filled" className="flex items-center justify-center ml-1"></iconify-icon>
               <input className="w-full border-none bg-transparent text-inherit outline-none" value={search} onChange={e => setSearch(e.target.value)} placeholder="Filter outputs..." />
             </div>
@@ -168,7 +168,7 @@ function ConsoleWindow() {
             className={`hw-checkbox relative inline-flex items-center h-6 w-11 flex-shrink-0 rounded-full cursor-pointer border transition-colors duration-200 ease-in-out ${autoscroll ? 'on' : ''}`}
             onClick={() => setAutoscroll(!autoscroll)}
           >
-            <div className={`${autoscroll ? 'translate-x-6' : 'translate-x-1'} pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out`}></div>
+            <div className={`icon ${autoscroll ? 'translate-x-6' : 'translate-x-1'} pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out`}></div>
           </div>
           <div className="pr-2">Autoscroll</div>
         </div>

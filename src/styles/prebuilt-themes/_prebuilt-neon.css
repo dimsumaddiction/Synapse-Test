@@ -116,9 +116,6 @@
   border: none;
   box-shadow: none;
 }
-.hw-textbox .inner {
-  border-color: #0B0F1D;
-}
 .hw-textbox .caption {
   color: #ff91f8;
 }

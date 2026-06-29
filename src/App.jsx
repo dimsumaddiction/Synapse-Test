@@ -1,5 +1,5 @@
 import './index.css'
-import { useState, useEffect, useRef, useMemo, useCallback, useDeferredValue } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback, useDeferredValue, startTransition } from 'react'
 import React from 'react'
 import { Editor, loader } from '@monaco-editor/react'
 import loaderScript from './loader.lua?raw'
@@ -47,24 +47,47 @@ const UISoundEngine = {
   }
 };
 
-const CB = ({ value, onChange }) => (
+const CB = React.memo(function CB({ value, onChange }) {
+  return (
     <div
       className={`hw-checkbox relative inline-flex items-center h-6 w-11 flex-shrink-0 rounded-full cursor-pointer border transition-colors duration-200 ease-in-out ${value ? 'on' : ''}`}
       onClick={() => onChange(!value)}
     >
       <div
-        className="pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out"
-        style={{ transform: value ? 'translateX(1.5rem)' : 'translateX(0.25rem)' }}
+        className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${value ? 'translate-x-6' : 'translate-x-1'}`}
       ></div>
     </div>
-)
+  )
+})
 
-const OptBtn = ({ active, onClick, icon, label }) => (
+const OptBtn = React.memo(function OptBtn({ active, onClick, icon, label }) {
+  return (
     <button className={`hw-button relative flex select-none items-center justify-center gap-1 rounded-md px-2 py-1 cursor-default ${active ? 'outline outline-2' : ''}`} onClick={onClick}>
       <iconify-icon icon={icon} className="flex items-center justify-center"></iconify-icon>
       <div className="hidden lg:flex">{label}</div>
     </button>
-)
+  )
+})
+
+const SliderInput = React.memo(function SliderInput({ min, max, value, onChange, step = 1, format }) {
+  const [displayValue, setDisplayValue] = useState(value)
+  useEffect(() => { setDisplayValue(value) }, [value])
+  return (
+    <div className="hw-slider flex items-center gap-1">
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={displayValue}
+        onChange={e => setDisplayValue(+e.target.value)}
+        onPointerUp={e => onChange(+e.target.value)}
+        onKeyUp={e => onChange(+e.target.value)}
+      />
+      <span>{format ? format(displayValue) : displayValue}</span>
+    </div>
+  )
+})
 
 const FileNode = React.memo(function FileNode({ name, path, isDir, onContextMenu, folderColors, search }) {
   const [open, setOpen] = useState(false)
@@ -80,20 +103,6 @@ const FileNode = React.memo(function FileNode({ name, path, isDir, onContextMenu
     }
     setOpen(v => force !== undefined ? force : !v)
   }
-  useEffect(() => {
-    if (logLSPErrors) {
-      loader.init().then(monaco => {
-        const d = monaco.editor.onDidChangeMarkers(([uri]) => {
-          const markers = monaco.editor.getModelMarkers({ resource: uri });
-          markers.forEach(m => {
-            window.electron?.consolePrint?.(`[LSP ${m.severity === 8 ? 'Error' : 'Warning'}] ${uri.path}:${m.startLineNumber} - ${m.message}`);
-          });
-        });
-        return () => d?.dispose();
-      });
-    }
-  }, [logLSPErrors]);
-
   useEffect(() => {
     if (search && isDir && !open) {
         toggle(true);
@@ -267,7 +276,7 @@ function SynapseAIKeyDialog({ onClose, onKeySaved }) {
         </div>
         <div className="mx-2 mb-2">
           <div className="hw-textbox rounded-md px-2 py-1">
-            <div className="inner flex items-center gap-2 border px-1 py-0.5">
+            <div className="inner flex items-center gap-2">
               <input 
                 className="w-full border-none bg-transparent text-inherit outline-none" 
                 type="password"
@@ -319,6 +328,41 @@ const SettingsRow = React.memo(function SettingsRow({ label, description, childr
     </div>
   );
 });
+
+const TabItem = React.memo(function TabItem({ tab, isActive, compactTabs, isPinned, isAutoExecute, tabIcon, tabsLength, onActivate, onClose, onContextMenu }) {
+  return (
+    <div style={{ animation: '100ms ease-out 0s 1 normal forwards running elem-insert' }}>
+      <div
+        className={`hw-editor-tab relative flex flex-col border-r transition-colors hover:opacity-100 ${isActive ? 'select' : ''} ${compactTabs ? 'min-w-0 p-0' : 'min-w-[10rem] max-w-xs p-0.5'}`}
+        title={tab.title}
+        onClick={onActivate}
+        onContextMenu={onContextMenu}
+      >
+        <div className="colorspace absolute top-0 flex h-full w-full opacity-50"></div>
+        <div className={`content z-10 flex items-center transition-opacity opacity-100 ${compactTabs ? 'p-0.5' : 'p-1'}`}>
+          <div className="icons mr-2 flex gap-1 items-center">
+            {isPinned && (
+              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 12 12">
+                <path fill="currentColor" d="M8.052 1.436a1.5 1.5 0 0 0-2.38.347L4.145 4.608l-2.33.928a.5.5 0 0 0-.169.818l1.647 1.647l-2.146 2.146l-.147.854l.854-.147L4 8.708l1.646 1.646a.5.5 0 0 0 .818-.168l.933-2.332l2.821-1.526a1.5 1.5 0 0 0 .347-2.38z"/>
+              </svg>
+            )}
+            <iconify-icon icon="fluent:text-asterisk-20-filled" className="flex items-center justify-center"></iconify-icon>
+            {isAutoExecute && <iconify-icon icon="ic:sharp-settings" className="flex items-center justify-center"></iconify-icon>}
+            <iconify-icon icon="mdi:omega" className="flex items-center justify-center"></iconify-icon>
+            {tabIcon && <iconify-icon icon={tabIcon} className="flex items-center justify-center"></iconify-icon>}
+          </div>
+          <div className="caption overflow-hidden overflow-ellipsis whitespace-nowrap text-sm">{tab.title}</div>
+          <div
+            className={`close ml-auto flex h-full items-center justify-center rounded transition hover:bg-white/10 active:opacity-50 ${tabsLength <= 1 ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+            onClick={e => { e.stopPropagation(); onClose() }}
+          >
+            <iconify-icon icon="fluent:dismiss-20-filled" className="flex items-center justify-center undefined"></iconify-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+})
 
 function App() {
   const dataModelTreeRef = useRef(null)
@@ -715,8 +759,7 @@ end`
   const msAttach = async () => {
     if (msAttachingRef.current || msConnected || !injectionEnabled) return
     msAttachingRef.current = true
-    setMsConnecting(true)
-    setMsError(null)
+    startTransition(() => { setMsConnecting(true); setMsError(null) })
 
     try {
       let instances = []
@@ -734,19 +777,17 @@ end`
       }
 
       if (!result) {
-        setMsNotFound(true)
+        startTransition(() => setMsNotFound(true))
         return
       }
 
-      setMsNotFound(false)
       const taskId = addTask('Injecting into Roblox...')
-      setMsConnected(true)
-      setMsPid(result.pid ?? null)
+      startTransition(() => { setMsNotFound(false); setMsConnected(true); setMsPid(result.pid ?? null) })
       updateTask(taskId, result.pid ? `Attached to PID ${result.pid}` : 'Injected successfully!', 'done')
       if (enableSoundsRef.current) UISoundEngine.play('connection-on')
     } catch {
     } finally {
-      setMsConnecting(false)
+      startTransition(() => setMsConnecting(false))
       msAttachingRef.current = false
     }
   }
@@ -819,7 +860,7 @@ const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getIte
       .catch(console.error);
   }, [currentLanguage]);
 
-  const t = (key, fallback) => translations[key] || fallback || key;
+  const t = useCallback((key, fallback) => translations[key] || fallback || key, [translations]);
   const [selectedTheme, setSelectedTheme] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('synapse_settings') || '{}')
@@ -908,8 +949,12 @@ const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getIte
 
   const [pendingBookmark, setPendingBookmark] = useState(null) 
 
-  const [bookmarks, setBookmarks] = useState([])
+  const [bookmarks, setBookmarks] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('synapse_bookmarks') || '[]') } catch { return [] }
+  })
   const [showConsole, setShowConsole] = useState(false);
+
+  useEffect(() => { localStorage.setItem('synapse_bookmarks', JSON.stringify(bookmarks)) }, [bookmarks])
 
   const [fsOpen, setFsOpen] = useState(true)
   const [bookmarksOpen, setBookmarksOpen] = useState(true)
@@ -929,6 +974,7 @@ const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getIte
   const [aiLoading, setAiLoading] = useState(false)
 
   const sidebarRef = useRef(null)
+  const aiPanelRef = useRef(null)
   const editorsRef = useRef({})
   const modelsRef = useRef({})
   const activeTabRef = useRef(activeTab)
@@ -1028,6 +1074,8 @@ const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getIte
     if (last < content.length) segments.push({ type: 'text', content: content.slice(last) })
     return segments
   }
+
+  const parsedAiMessages = useMemo(() => aiMessages.map(msg => ({ ...msg, segments: parseMessage(msg.content) })), [aiMessages])
 
   const applyCodeToEditor = (code) => {
     const tabId = activeTabRef.current
@@ -1167,20 +1215,26 @@ ${contextNote}`
           }
 
           aiStreamBufRef.current += token
-          
+
           if (rafId) return
           rafId = requestAnimationFrame(() => {
             rafId = null
             const buf = aiStreamBufRef.current
-            setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: buf }; return u })
+            startTransition(() => {
+              setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: buf }; return u })
+            })
           })
         }
       )
       if (rafId) cancelAnimationFrame(rafId)
       const finalBuf = aiStreamBufRef.current
-      setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: finalBuf }; return u })
+      startTransition(() => {
+        setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: finalBuf }; return u })
+      })
     } catch (err) {
-      setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: `Error: ${err.message}` }; return u })
+      startTransition(() => {
+        setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: `Error: ${err.message}` }; return u })
+      })
     } finally {
       setAiLoading(false)
     }
@@ -1217,17 +1271,20 @@ ${contextNote}`
           if (rafId) return
           rafId = requestAnimationFrame(() => {
             rafId = null
-            const buf = aiStreamBufRef.current
-            setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: "Rewriting code with comments..." }; return u })
+            startTransition(() => {
+              setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: "Rewriting code with comments..." }; return u })
+            })
           })
         }
       )
       if (rafId) cancelAnimationFrame(rafId)
-      const finalBuf = aiStreamBufRef.current
-      setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: "Done adding comments." }; return u })
+      startTransition(() => {
+        setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: "Done adding comments." }; return u })
+      })
     } catch (err) {
-      
-      setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: `Error: ${err.message}` }; return u })
+      startTransition(() => {
+        setAiMessagesSynced(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: `Error: ${err.message}` }; return u })
+      })
       
     } finally {
       setAiLoading(false)
@@ -1396,6 +1453,26 @@ ${contextNote}`
   const [instFpsNoCap, setInstFpsNoCap] = useState(false)
   const [instFpsVSync, setInstFpsVSync] = useState(false)
 
+  const [instOffWindowUI, setInstOffWindowUI] = useState(false)
+  const [instOnlySynapseErrors, setInstOnlySynapseErrors] = useState(false)
+  const [instBatchDecompilerUseCache, setInstBatchDecompilerUseCache] = useState(false)
+  const [instBatchDecompilerAutoCache, setInstBatchDecompilerAutoCache] = useState(false)
+  const [showImGuiPanel, setShowImGuiPanel] = useState(false)
+  const msConnectedRef = useRef(false)
+
+  useEffect(() => {
+    if (!msConnected) return
+    const lua = `
+warn("[SynapseUI] A")
+warn("[SynapseUI] B")
+warn("[SynapseUI] C")
+warn("[SynapseUI] RW=" .. tostring(rawget(getgenv(), "RenderWindow")))
+warn("[SynapseUI] syn=" .. tostring(rawget(getgenv(), "syn")))
+warn("[SynapseUI] Z")
+`
+    window.electron?.msExecute?.(lua)
+  }, [msConnected])
+
   useEffect(() => {
     if (!msConnected) return
 
@@ -1440,7 +1517,15 @@ end`
 
   const formatOnSaveRef = useRef(false) 
 
-  const tabsRef = useRef([])            
+  const tabsRef = useRef([])
+  const nextTabIdRef = useRef((() => {
+    try {
+      const saved = localStorage.getItem('synapse_tabs');
+      const t = saved ? JSON.parse(saved) : null;
+      if (t && t.length) return Math.max(...t.map(x => x.id)) + 1;
+    } catch {}
+    return 2;
+  })())
 
   const forgetOnDisconnectRef = useRef(false) 
 
@@ -1456,6 +1541,7 @@ end`
 
   const [showRenameTab, setShowRenameTab] = useState(false)
   const [renameTabId, setRenameTabId] = useState(null)
+  const [renameInitialValue, setRenameInitialValue] = useState('')
   const renameInputRef = useRef(null)
   const [pinnedTabs, setPinnedTabs] = useState(new Set())
   const [autoExecuteTabs, setAutoExecuteTabs] = useState(new Set())
@@ -1478,13 +1564,13 @@ end`
               fetch(bm.uri)
                 .then(r => r.text())
                 .then(content => {
-                  const newId = tabs.length ? Math.max(...tabs.map(t => t.id)) + 1 : 1
+                  const newId = nextTabIdRef.current++
                   setTabs(prev => [...prev, { id: newId, title: bm.name, content }])
                   setActiveTab(newId)
                 })
                 .catch(() => {
 
-                  const newId = tabs.length ? Math.max(...tabs.map(t => t.id)) + 1 : 1
+                  const newId = nextTabIdRef.current++
                   setTabs(prev => [...prev, { id: newId, title: bm.name, content: `-- ${bm.uri}` }])
                   setActiveTab(newId)
                 })
@@ -1699,29 +1785,18 @@ end`
   }, [])
 
   useEffect(() => {
-    if (!injectionEnabled) {
-
-      if (scanIntervalRef.current) {
-        clearInterval(scanIntervalRef.current)
-        scanIntervalRef.current = null
-      }
-      return
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current)
+      scanIntervalRef.current = null
     }
 
-    const startScanning = () => {
+    if (!injectionEnabled || msConnected) return
 
-      if (!msConnected && !msAttachingRef.current) {
-        msAttach()
-      }
+    if (!msAttachingRef.current) msAttach()
 
-      scanIntervalRef.current = setInterval(() => {
-        if (!msConnected && !msAttachingRef.current && injectionEnabled) {
-          msAttach()
-        }
-      }, 3000)
-    }
-
-    startScanning()
+    scanIntervalRef.current = setInterval(() => {
+      if (!msAttachingRef.current) msAttach()
+    }, 3000)
 
     return () => {
       if (scanIntervalRef.current) {
@@ -1889,6 +1964,7 @@ end`
     contextualExecutionRef.current = contextualExecution
     interfaceScaleRef.current = interfaceScale
   }, [activeTab, formatOnSave, tabs, forgetOnDisconnect, contextualExecution, interfaceScale])
+  useEffect(() => { msConnectedRef.current = msConnected }, [msConnected])
   useEffect(() => { window.electron?.setAlwaysOnTop(alwaysOnTop) }, [alwaysOnTop])
   useEffect(() => { window.electron?.setTransparent(transparentWindow) }, [transparentWindow])
   useEffect(() => { window.electron?.setTray(useTrayIcon) }, [useTrayIcon])
@@ -1924,16 +2000,42 @@ end`
     const offDeepLink = window.electron?.onDeepLink?.((data) => {
       setPendingBookmark(data)
     })
+    // Consume any deeplink that arrived before the renderer was ready (e.g. cold launch)
+    window.electron?.consumePendingDeepLink?.().then(link => {
+      if (!link) return
+      try {
+        const withoutScheme = link.replace(/^synx:\/\//, '')
+        const slashIdx = withoutScheme.indexOf('/')
+        const payload = slashIdx === -1 ? '' : withoutScheme.slice(slashIdx + 1)
+        const data = JSON.parse(decodeURIComponent(escape(atob(payload))))
+        setPendingBookmark(data)
+      } catch {}
+    }).catch(() => {})
     return () => offDeepLink?.()
   }, [])
+
 
   useEffect(() => {
     document.body.style.zoom = `${interfaceScale}%`
   }, [interfaceScale])
 
   useEffect(() => {
+    if (!logLSPErrors) return
+    let d = null
+    loader.init().then(monaco => {
+      d = monaco.editor.onDidChangeMarkers(([uri]) => {
+        const markers = monaco.editor.getModelMarkers({ resource: uri })
+        markers.forEach(m => {
+          window.electron?.consolePrint?.(`[LSP ${m.severity === 8 ? 'Error' : 'Warning'}] ${uri.path}:${m.startLineNumber} - ${m.message}`)
+        })
+      })
+    })
+    return () => { if (d) d.dispose() }
+  }, [logLSPErrors])
+
+  useEffect(() => {
     const handler = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
         e.preventDefault()
         setHideSidebar(v => !v)
       }
@@ -1994,7 +2096,6 @@ end`
       if (model && !model.isDisposed() && model.getValue() !== data.content) {
         model.setValue(data.content)
       }
-      setTabs(prev => prev.map(t => t.id === data.tabId ? { ...t, content: data.content } : t))
     })
     const unsubExec = window.electron?.onEditorExecuteTab?.((data) => {
       executeTab(data.tabId)
@@ -2110,7 +2211,7 @@ end`
   }, [luaLSP])
 
   const addTab = () => {
-    const newId = tabs.length ? Math.max(...tabs.map(t => t.id)) + 1 : 1
+    const newId = nextTabIdRef.current++
     setTabs(prev => [...prev, { id: newId, title: 'Untitled tab', content: defaultTabContentSaved }])
     setActiveTab(newId)
   }
@@ -2119,8 +2220,7 @@ end`
     try {
       const content = await window.electron.readFile(path);
       const name = path.split(/[\\/]/).pop();
-      const currentTabs = tabsRef.current;
-      const newId = currentTabs.length ? Math.max(...currentTabs.map(t => t.id)) + 1 : 1;
+      const newId = nextTabIdRef.current++;
       setTabs(prev => [...prev, { id: newId, title: name, content }]);
       setActiveTab(newId);
       setActivePage('editor');
@@ -2147,10 +2247,10 @@ end`
   }, []);
 
   const closeTab = (id) => {
-    if (tabs.length <= 1) return
-    if (pinnedTabs.has(id)) return 
+    if (tabsRef.current.length <= 1) return
+    if (pinnedTabs.has(id)) return
     const model = modelsRef.current[id]
-    const content = model && !model.isDisposed() ? model.getValue() : (tabs.find(t => t.id === id)?.content ?? '')
+    const content = model && !model.isDisposed() ? model.getValue() : (tabsRef.current.find(t => t.id === id)?.content ?? '')
     const hasContent = content.trim().length > 0
     if (showUnsavedWarnings && hasContent) {
       setUnsavedWarningTab(id)
@@ -2160,14 +2260,16 @@ end`
   }
 
   const forceCloseTab = (id) => {
-    const model = modelsRef.current[id]
-    if (model && !model.isDisposed()) model.dispose()
-    delete modelsRef.current[id]
-    delete editorsRef.current[id]
-    const remaining = tabs.filter(t => t.id !== id)
+    const remaining = tabsRef.current.filter(t => t.id !== id)
     setTabs(remaining)
-    if (activeTab === id) setActiveTab(remaining[remaining.length - 1].id)
+    if (activeTabRef.current === id) setActiveTab(remaining[remaining.length - 1].id)
     setUnsavedWarningTab(null)
+    setTimeout(() => {
+      const model = modelsRef.current[id]
+      if (model && !model.isDisposed()) model.dispose()
+      delete modelsRef.current[id]
+      delete editorsRef.current[id]
+    }, 0)
   }
 
   const updateTabContent = (id, value) => {
@@ -2224,7 +2326,7 @@ end`
       if (!file) return
 
       const content = file.content || ''
-      const newId = tabs.length ? Math.max(...tabs.map(t => t.id)) + 1 : 1
+      const newId = nextTabIdRef.current++
       setTabs(prev => [...prev, { id: newId, title: file.filename, content }])
       setActiveTab(newId)
     } catch {
@@ -2375,7 +2477,7 @@ end`
     	                <div className="name">Polski</div>
     	                <div className="flag"> <img draggable="false" className="emoji" alt="🇵🇱" src="https://twemoji.maxcdn.com/v/14.0.2/72x72/1f1f5-1f1f1.png" /> </div>
     	            </div>
-    	            <div className="language">
+    	            <div className="language" onClick={() => { setCurrentLanguage("portuguese-brazil"); localStorage.setItem("synapse_language", "portuguese-brazil"); setShowLanguageSidebar(false); }}>
     	                <div className="name">Português (Brasil)</div>
     	                <div className="flag"> <img draggable="false" className="emoji" alt="🇧🇷" src="https://twemoji.maxcdn.com/v/14.0.2/72x72/1f1e7-1f1f7.png" /> </div>
     	            </div>
@@ -2630,7 +2732,7 @@ end`
                                     </div>
                                     <div className="ml-auto">
                                         <div className={`hw-checkbox relative inline-flex items-center h-6 w-11 flex-shrink-0 rounded-full cursor-pointer border transition-colors duration-200 ease-in-out ${enablePlugins ? 'on' : ''}`} onClick={() => { if (!enablePlugins) setShowPluginWarning(true); else setEnablePlugins(false); }}>
-                                            <div className={`pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${enablePlugins ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                                            <div className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${enablePlugins ? 'translate-x-6' : 'translate-x-1'}`}></div>
                                         </div>
                                     </div>
                                 </div>
@@ -2654,7 +2756,7 @@ end`
                                                             </div>
                                                             <div className="ml-auto shrink-0">
                                                                 <div className={`hw-checkbox relative inline-flex items-center h-6 w-11 flex-shrink-0 rounded-full cursor-pointer border transition-colors duration-200 ease-in-out ${isOn ? 'on' : ''}`} onClick={togglePlugin}>
-                                                                    <div className={`pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${isOn ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                                                                    <div className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${isOn ? 'translate-x-6' : 'translate-x-1'}`}></div>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -2669,7 +2771,7 @@ end`
                                                                     </div>
                                                                     <div className="ml-auto shrink-0">
                                                                         <div className={`hw-checkbox relative inline-flex items-center h-6 w-11 flex-shrink-0 rounded-full cursor-pointer border transition-colors duration-200 ease-in-out ${optOn ? 'on' : ''}`} onClick={() => setPluginOptions(prev => ({ ...prev, [optKey]: !prev[optKey] }))}>
-                                                                            <div className={`pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${optOn ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                                                                            <div className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${optOn ? 'translate-x-6' : 'translate-x-1'}`}></div>
                                                                         </div>
                                                                     </div>
                                                                 </div>
@@ -2735,7 +2837,7 @@ end`
                                               onClick={() => item.set(!item.val)}
                                               style={{ borderRadius: '12px' }}
                                             >
-                                                <div className={`pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                                                <div className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
                                             </div>
                                           </div>
                                       </div>
@@ -2759,7 +2861,7 @@ end`
                                               onClick={() => item.set(!item.val)}
                                               style={{ borderRadius: '12px' }}
                                             >
-                                                <div className={`pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                                                <div className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
                                             </div>
                                           </div>
                                       </div>
@@ -2783,7 +2885,7 @@ end`
                                               onClick={() => item.set(!item.val)}
                                               style={{ borderRadius: '12px' }}
                                             >
-                                                <div className={`pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                                                <div className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
                                             </div>
                                           </div>
                                       </div>
@@ -2791,10 +2893,7 @@ end`
 
                                     <div className={`transition-opacity duration-200 ${!instFpsEnabled ? 'opacity-40 pointer-events-none' : ''}`}>
                                         <SettingsRow label="Current cap" description="Current FPS cap">
-                                            <div className="hw-slider flex items-center gap-1">
-                                                <input type="range" min="30" max="1010" value={instFpsCap} onChange={e => setInstFpsCap(+e.target.value)} />
-                                                <span>{instFpsCap > 1000 ? "Inf" : instFpsCap}</span>
-                                            </div>
+                                            <SliderInput min={30} max={1010} value={instFpsCap} onChange={setInstFpsCap} format={v => v > 1000 ? "Inf" : v} />
                                         </SettingsRow>
 
                                         {[
@@ -2813,7 +2912,7 @@ end`
                                                   onClick={() => item.set(!item.val)}
                                                   style={{ borderRadius: '12px' }}
                                                 >
-                                                    <div className={`pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                                                    <div className={`icon pointer-events-none relative inline-block rounded-full h-4 w-4 transform bg-white shadow transition-all duration-200 ease-in-out ${item.val ? 'translate-x-6' : 'translate-x-1'}`}></div>
                                                 </div>
                                               </div>
                                           </div>
@@ -2828,7 +2927,7 @@ end`
                {/* }/ Editor page */} 
               <div className={pageClass('editor')}>
     	            <div className="editor-page flex h-full w-full flex-col overflow-hidden" style={{ flexDirection: sidebarPos === 0 ? 'row-reverse' : 'row' }}>
-    	                <div className="h-full overflow-hidden" style={{ position: 'relative', userSelect: 'auto', width: (aiFeatures && aiPanelOpen) ? `${aiPanelWidth}px` : '0', height: '100%', maxWidth: (aiFeatures && aiPanelOpen) ? '450px' : '0', minWidth: (aiFeatures && aiPanelOpen) ? '200px' : '0', boxSizing: 'border-box', flexShrink: 0, transition: 'width 200ms ease, max-width 200ms ease, min-width 200ms ease' }}>
+    	                <div ref={aiPanelRef} className="h-full overflow-hidden" style={{ position: 'relative', userSelect: 'auto', width: (aiFeatures && aiPanelOpen) ? `${aiPanelWidth}px` : '0', height: '100%', maxWidth: (aiFeatures && aiPanelOpen) ? '450px' : '0', minWidth: (aiFeatures && aiPanelOpen) ? '200px' : '0', boxSizing: 'border-box', flexShrink: 0, transition: 'width 200ms ease, max-width 200ms ease, min-width 200ms ease' }}>
     	                    <section className="ai-view relative flex h-full w-full max-w-full flex-col border-r">
     	                        {/* Settings popover */}
     	                        <div className={`absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-lg border p-2 shadow-md transition-opacity hw-contextmenu ${showAiSettings ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}>
@@ -2938,13 +3037,13 @@ end`
                                     <iconify-icon icon="fluent:arrow-hook-down-left-24-regular" className="flex items-center justify-center"></iconify-icon> Return to menu
                                   </button>
                                   <div className="flex grow flex-col gap-2 overflow-y-scroll p-2">
-                                    {aiMessages.map((msg, i) => (
+                                    {parsedAiMessages.map((msg, i) => (
                                       <div key={i} className={`flex gap-2 ${msg.role === 'assistant' ? '' : 'flex-row-reverse'}`}>
                                         <div className={`flex h-8 min-h-[2rem] w-8 min-w-[2rem] items-center justify-center rounded-full p-1 text-lg flex-shrink-0 ai-message-bubble rounded-full ${msg.role === 'user' ? 'user' : ''}`}>
                                           <iconify-icon icon={msg.role === 'assistant' ? 'fluent:bot-20-filled' : 'fluent:person-20-filled'} className="flex items-center justify-center"></iconify-icon>
                                         </div>
                                         <div className="flex flex-col gap-1 max-w-[85%]">
-                                          {parseMessage(msg.content).map((seg, j) =>
+                                          {msg.segments.map((seg, j) =>
                                             seg.type === 'code' ? (
                                               <div key={j} className="ai-code-block flex flex-col rounded-md overflow-hidden border">
                                                 <div className="header flex items-center justify-between px-2 py-0.5 text-xs">
@@ -3009,7 +3108,7 @@ end`
                                       <iconify-icon icon="fluent:text-cursor-20-filled" className="flex items-center justify-center"></iconify-icon>
                                   </div>
     	                            <div className={`hw-textbox rounded-md px-2 py-1 h-full w-full ${aiView !== 'chat' ? 'pointer-events-none opacity-50' : ''}`}>
-    	                                <div className="inner flex items-center gap-2 border px-1 py-0.5">
+    	                                <div className="inner flex items-center gap-2">
     	                                    <iconify-icon icon="fluent:chat-empty-12-filled" className="flex items-center justify-center ml-1"></iconify-icon>
     	                                    <input
     	                                      className="w-full border-none bg-transparent text-inherit outline-none"
@@ -3029,10 +3128,22 @@ end`
                                     style={{ position: 'absolute', userSelect: 'none', width: '10px', height: '100%', top: '0px', left: '-5px', cursor: 'col-resize' }}
                                     onMouseDown={(e) => {
                                         e.preventDefault()
+                                        const el = aiPanelRef.current
                                         const startX = e.clientX
-                                        const startW = aiPanelWidth
-                                        const onMove = (ev) => setAiPanelWidth(Math.min(450, Math.max(200, startW - (ev.clientX - startX))))
-                                        const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+                                        const startW = el.offsetWidth
+                                        el.style.transition = 'none'
+                                        const onMove = (ev) => {
+                                          const w = Math.min(450, Math.max(200, startW - (ev.clientX - startX)))
+                                          el.style.width = w + 'px'
+                                          el.style.minWidth = w + 'px'
+                                          el.style.maxWidth = w + 'px'
+                                        }
+                                        const onUp = () => {
+                                          el.style.transition = ''
+                                          setAiPanelWidth(el.offsetWidth)
+                                          window.removeEventListener('mousemove', onMove)
+                                          window.removeEventListener('mouseup', onUp)
+                                        }
                                         window.addEventListener('mousemove', onMove)
                                         window.addEventListener('mouseup', onUp)
                                     }}
@@ -3041,10 +3152,22 @@ end`
                                     style={{ position: 'absolute', userSelect: 'none', width: '10px', height: '100%', top: '0px', cursor: 'col-resize', right: '-5px' }}
                                     onMouseDown={(e) => {
                                         e.preventDefault()
+                                        const el = aiPanelRef.current
                                         const startX = e.clientX
-                                        const startW = aiPanelWidth
-                                        const onMove = (ev) => setAiPanelWidth(Math.min(450, Math.max(200, startW + (ev.clientX - startX))))
-                                        const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+                                        const startW = el.offsetWidth
+                                        el.style.transition = 'none'
+                                        const onMove = (ev) => {
+                                          const w = Math.min(450, Math.max(200, startW + (ev.clientX - startX)))
+                                          el.style.width = w + 'px'
+                                          el.style.minWidth = w + 'px'
+                                          el.style.maxWidth = w + 'px'
+                                        }
+                                        const onUp = () => {
+                                          el.style.transition = ''
+                                          setAiPanelWidth(el.offsetWidth)
+                                          window.removeEventListener('mousemove', onMove)
+                                          window.removeEventListener('mouseup', onUp)
+                                        }
                                         window.addEventListener('mousemove', onMove)
                                         window.addEventListener('mouseup', onUp)
                                     }}
@@ -3056,35 +3179,19 @@ end`
                         <div className="tabs-container flex w-full items-center overflow-y-scroll border-b">
                           <div className="tabs flex">
                             {tabs.map(tab => (
-                              <div key={tab.id} style={{ animation: '100ms ease-out 0s 1 normal forwards running elem-insert' }}>
-                                <div className={`hw-editor-tab relative flex flex-col border-r transition-colors hover:opacity-100 ${activeTab === tab.id ? 'select' : ''} ${compactTabs ? 'min-w-0 p-0' : 'min-w-[10rem] max-w-xs p-0.5'}`} title={tab.title} onClick={() => setActiveTab(tab.id)}   onContextMenu={(e) => { e.preventDefault(); openTabContextMenu({ x: e.clientX, y: e.clientY, tabId: tab.id }) }}>
-                                  <div className="colorspace absolute top-0 flex h-full w-full opacity-50"></div>
-                                  <div className={`content z-10 flex items-center transition-opacity opacity-100 ${compactTabs ? 'p-0.5' : 'p-1'}`}>
-                                    <div className="icons mr-2 flex gap-1 items-center">
-                                      {pinnedTabs.has(tab.id) && (
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 12 12">
-                                          <path fill="currentColor" d="M8.052 1.436a1.5 1.5 0 0 0-2.38.347L4.145 4.608l-2.33.928a.5.5 0 0 0-.169.818l1.647 1.647l-2.146 2.146l-.147.854l.854-.147L4 8.708l1.646 1.646a.5.5 0 0 0 .818-.168l.933-2.332l2.821-1.526a1.5 1.5 0 0 0 .347-2.38z"/>
-                                        </svg>
-                                      )}
-                                      <iconify-icon icon="fluent:text-asterisk-20-filled" className="flex items-center justify-center"></iconify-icon>
-                                      {autoExecuteTabs.has(tab.id) && (
-                                        <iconify-icon icon="ic:sharp-settings" className="flex items-center justify-center"></iconify-icon>
-                                      )}
-                                      <iconify-icon icon="mdi:omega" className="flex items-center justify-center"></iconify-icon>
-                                      {tabIcons[tab.id] && (
-                                        <iconify-icon icon={tabIcons[tab.id]} className="flex items-center justify-center"></iconify-icon>
-                                      )}
-                                    </div>
-                                    <div className="caption overflow-hidden overflow-ellipsis whitespace-nowrap text-sm">{tab.title}</div>
-                                    <div
-                                      className={`close ml-auto flex h-full items-center justify-center rounded transition hover:bg-white/10 active:opacity-50 ${tabs.length <= 1 ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
-                                      onClick={e => { e.stopPropagation(); closeTab(tab.id) }}
-                                    >
-                                      <iconify-icon icon="fluent:dismiss-20-filled" className="flex items-center justify-center undefined"></iconify-icon>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
+                              <TabItem
+                                key={tab.id}
+                                tab={tab}
+                                isActive={activeTab === tab.id}
+                                compactTabs={compactTabs}
+                                isPinned={pinnedTabs.has(tab.id)}
+                                isAutoExecute={autoExecuteTabs.has(tab.id)}
+                                tabIcon={tabIcons[tab.id]}
+                                tabsLength={tabs.length}
+                                onActivate={() => setActiveTab(tab.id)}
+                                onClose={() => closeTab(tab.id)}
+                                onContextMenu={(e) => { e.preventDefault(); openTabContextMenu({ x: e.clientX, y: e.clientY, tabId: tab.id }) }}
+                              />
                             ))}
                           </div>
                           <div
@@ -3325,7 +3432,7 @@ end`
                             </div>
                           </div>
 
-                          <div className="module w-full overflow-x-hidden"></div>
+                          <BookmarksSidebarModule />
 
                           <div className="module-caption group sticky top-0 z-10 flex items-center border-y p-0.5">
                             <iconify-icon
@@ -3375,7 +3482,6 @@ end`
                               })
                             )}
                           </div>
-                          <div className="module w-full overflow-x-hidden"></div>
                         </div>
                       </div>
                     </div>
@@ -3466,8 +3572,7 @@ end`
                                   <svg xmlns="http://www.w3.org/2000/svg" className="iconify iconify--heroicons" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" fillRule="evenodd" d="M14.615 1.595a.75.75 0 0 1 .359.852L12.982 9.75h7.268a.75.75 0 0 1 .548 1.262l-10.5 11.25a.75.75 0 0 1-1.272-.71l1.992-7.302H3.75a.75.75 0 0 1-.548-1.262l10.5-11.25a.75.75 0 0 1 .913-.143" clipRule="evenodd"></path></svg> Instances and editor
                                 </div>
                                 <div className="action-container flex items-center w-full lg:px-3 lg:py-2 px-2 py-1"><div className="text flex flex-col"><div className="caption lg:text-base text-xs">{t("ui-open-diff", "Open sample diff tab")}</div><div className="description text-xs opacity-50">Open a differentiated tab. Experimental.</div></div><div className="flex lg:gap-4 gap-1 ml-auto"><button className="hw-button relative flex items-center justify-center gap-1 px-2 py-1 rounded-md select-none  cursor-default " onClick={() => {
-                                  const cTabs = tabsRef.current;
-                                  const newId = cTabs.length ? Math.max(...cTabs.map(t => t.id)) + 1 : 1;
+                                  const newId = nextTabIdRef.current++;
                                   setTabs(prev => [...prev, { id: newId, title: 'Debug Diff', content: 'print("just some text")\n\n-- Hello World\n\nprint("Some more text")' }]);
                                   setActiveTab(newId);
                                   setTimeout(() => {
@@ -3671,7 +3776,7 @@ end`
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-newtabcontent", "Default Tab Content")} description={t("settings-newtabcontent-desc", "What will be written to the contents of a new tab.")}>
                                   <div id="newtabcontent" className="hw-textbox rounded-md px-2 py-1">
-                                    <div className="inner flex items-center gap-2 border px-1 py-0.5">
+                                    <div className="inner flex items-center gap-2">
                                       <input className="w-full border-none bg-transparent text-inherit outline-none" type="" placeholder="print('Synapse winning!')" value={defaultTabContent ?? ''} onChange={e => setDefaultTabContent(e.target.value)} />
                                     </div>
                                   </div>
@@ -3738,10 +3843,7 @@ end`
                               </SettingsRow>
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-scrollspeed", "Editor scroll speed")} description={t("settings-scrollspeed-desc", "Adjusts the speed at which the mouse scrolls in the editor.")}>
-                                  <div className="hw-slider flex items-center gap-1">
-                                    <input type="range" min="10" max="300" value={editorScrollSpeed} onChange={e => setEditorScrollSpeed(+e.target.value)} />
-                                    <span>{editorScrollSpeed}</span>
-                                  </div>
+                                  <SliderInput min={10} max={300} value={editorScrollSpeed} onChange={setEditorScrollSpeed} />
                               </SettingsRow>
                               {experimentalSettings && (
                                 <div className="flex items-center pl-4 -mt-2">
@@ -3762,10 +3864,7 @@ end`
 
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-fsize", "Font Size")} description={t("settings-fsize-desc", "Changes the size of the editor font.")}>
-                                  <div className="hw-slider flex items-center gap-1">
-                                    <input type="range" min="8" max="48" value={fontSize} onChange={e => setFontSize(+e.target.value)} />
-                                    <span>{fontSize}</span>
-                                  </div>
+                                  <SliderInput min={8} max={48} value={fontSize} onChange={setFontSize} />
                               </SettingsRow>
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-formatonsave", "Format on save")} description={t("settings-formatonsave-desc", "Automatically format your code when saving to a file.")}>
@@ -3785,10 +3884,7 @@ end`
                               </SettingsRow>
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-tokenizationlines", "Maximum characters to tokenize per line")} description={t("settings-tokenizationlines-desc", "Controls the number of characters that is styled per editor line.")}>
-                                  <div className="hw-slider flex items-center gap-1">
-                                    <input type="range" min="420" max="50000" value={maxTokensPerLine} onChange={e => setMaxTokensPerLine(+e.target.value)} />
-                                    <span>{maxTokensPerLine}</span>
-                                  </div>
+                                  <SliderInput min={420} max={50000} value={maxTokensPerLine} onChange={setMaxTokensPerLine} />
                               </SettingsRow>
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-minimap", "Minimap")} description={t("settings-minimap-desc", "Configure the editor minimap.")}>
@@ -3819,10 +3915,7 @@ end`
                               </SettingsRow>
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-tablength", "Tab Length")} description={t("settings-tablength-desc", "Changes the amount of tabs inserted for indentation.")}>
-                                  <div className="hw-slider flex items-center gap-1">
-                                    <input type="range" min="2" max="8" value={tabLength} onChange={e => setTabLength(+e.target.value)} />
-                                    <span>{tabLength}</span>
-                                  </div>
+                                  <SliderInput min={2} max={8} value={tabLength} onChange={setTabLength} />
                               </SettingsRow>
 
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-wordwrap", "Word wrap")} description={t("settings-wordwrap-desc", "Wraps off-screen lines when enabled.")}>
@@ -3841,10 +3934,7 @@ end`
                               </SettingsRow>
                               
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-preservationcount", "Maximum log count for preservation")} description={t("settings-preservationcount-desc", "Maximum amount of console messages to be preserved. Default: 720")}>
-                                  <div className="hw-slider flex items-center gap-1">
-                                    <input type="range" min="64" max="8192" value={maxLogCount} onChange={e => setMaxLogCount(+e.target.value)} />
-                                    <span>{maxLogCount}</span>
-                                  </div>
+                                  <SliderInput min={64} max={8192} value={maxLogCount} onChange={setMaxLogCount} />
                               </SettingsRow>
                               
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-preservelogs", "Preserve logs across launches")} description={t("settings-preservelogs-desc", "If enabled, console logs will be preserved and loaded every launch. Could take space very rapidly.")}>
@@ -3879,10 +3969,7 @@ end`
                               </SettingsRow>
                               
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-scale", "Interface Scale")} description={t("settings-scale-desc", "Sets the zoom level of the UI.")}>
-                                  <div className="hw-slider flex items-center gap-1">
-                                    <input type="range" min="25" max="150" value={interfaceScale} onChange={e => setInterfaceScale(+e.target.value)} />
-                                    <span>{interfaceScale}</span>
-                                  </div>
+                                  <SliderInput min={25} max={150} value={interfaceScale} onChange={setInterfaceScale} />
                               </SettingsRow>
                               
                               <SettingsRow search={deferredSettingsSearch} label={t("settings-logconsole", "Log console to file (console.log)")} description={t("settings-logconsole-desc", "Save all console outputs to console.log")}>
@@ -4134,17 +4221,17 @@ end`
           <div className="hw-contextmenu pointer-events-auto z-50 flex flex-col rounded-md" style={{ position: 'fixed', top: tabContextMenu.y, left: tabContextMenu.x }}>
             <div className="entry relative flex items-center gap-2 py-1 px-2 min-w-[10rem] whitespace-nowrap cursor-pointer" onClick={() => {
               const tabId = tabContextMenu.tabId
-              const sourceTab = tabs.find(t => t.id === tabId)
-              
+              const sourceTab = tabsRef.current.find(t => t.id === tabId)
+
               if (sourceTab) {
-                
+
                 const model = modelsRef.current[tabId]
                 const content = model && !model.isDisposed() ? model.getValue() : (sourceTab.content || '')
-                
-                const newId = tabs.length ? Math.max(...tabs.map(t => t.id)) + 1 : 1
-                setTabs(prev => [...prev, { 
-                  id: newId, 
-                  title: 'Copy of ' + sourceTab.title, 
+
+                const newId = nextTabIdRef.current++
+                setTabs(prev => [...prev, {
+                  id: newId,
+                  title: 'Copy of ' + sourceTab.title,
                   content: content
                 }])
                 setActiveTab(newId)
@@ -4176,7 +4263,7 @@ end`
                   <div className="hw-contextmenu pointer-events-auto flex flex-col rounded-md">
                     <div className="entry relative flex items-center gap-2 py-1 px-2 min-w-[10rem] whitespace-nowrap cursor-pointer" onClick={() => {
                       setRenameTabId(tabContextMenu.tabId)
-                      setRenameInput(tabs.find(t => t.id === tabContextMenu.tabId)?.title ?? '')
+                      setRenameInitialValue(tabsRef.current.find(t => t.id === tabContextMenu.tabId)?.title ?? '')
                       setShowRenameTab(true)
                       setTabContextMenu(null)
                     }}>
@@ -4350,7 +4437,7 @@ end`
             </div>
             <div className="mx-2 mb-2">
               <div className="hw-textbox rounded-md px-2 py-1">
-                <div className="inner flex items-center gap-2 border px-1 py-0.5">
+                <div className="inner flex items-center gap-2">
                   <input
                     className="w-full border-none bg-transparent text-inherit outline-none"
                     type=""
@@ -4363,7 +4450,23 @@ end`
             </div>
             <div className="inputs flex h-16 w-full rounded-b-lg border-t px-2 py-4">
               <div className="ml-auto flex gap-2">
-                <button className="hw-button relative flex select-none items-center justify-center gap-1 rounded-md px-2 py-1 cursor-default" onClick={() => { if (bookmarkInputRef.current) bookmarkInputRef.current.value = ''; setShowAddBookmark(false) }}>{t("dialog-ok", "Ok")}</button>
+                <button className="hw-button relative flex select-none items-center justify-center gap-1 rounded-md px-2 py-1 cursor-default" onClick={() => {
+                  const val = bookmarkInputRef.current?.value?.trim()
+                  if (bookmarkInputRef.current) bookmarkInputRef.current.value = ''
+                  setShowAddBookmark(false)
+                  if (!val) return
+                  if (val.startsWith('synx://add-bookmark/')) {
+                    try {
+                      const payload = val.replace(/^synx:\/\/add-bookmark\//, '')
+                      const data = JSON.parse(decodeURIComponent(escape(atob(payload))))
+                      setPendingBookmark(data)
+                    } catch {}
+                  } else {
+                    let name = val
+                    try { name = decodeURIComponent(val.split('/').filter(Boolean).pop() || val) } catch {}
+                    setPendingBookmark({ name, uri: val })
+                  }
+                }}>{t("dialog-ok", "Ok")}</button>
                 <button className="hw-button relative flex select-none items-center justify-center gap-1 rounded-md px-2 py-1 cursor-default" onClick={() => { if (bookmarkInputRef.current) bookmarkInputRef.current.value = ''; setShowAddBookmark(false) }}>{t("dialog-cancel", "Cancel")}</button>
               </div>
             </div>
@@ -4403,7 +4506,7 @@ end`
             </div>
             <div className="mx-2 mb-2">
               <div className="hw-textbox rounded-md px-2 py-1">
-                <div className="inner flex items-center gap-2 border px-1 py-0.5">
+                <div className="inner flex items-center gap-2">
                   <input
                     className="w-full border-none bg-transparent text-inherit outline-none"
                     type="password"
@@ -4563,12 +4666,12 @@ end`
             </div>
             <div className="mx-2 mb-2">
               <div className="hw-textbox rounded-md px-2 py-1">
-                <div className="inner flex items-center gap-2 border px-1 py-0.5">
+                <div className="inner flex items-center gap-2">
                   <input
                     className="w-full border-none bg-transparent text-inherit outline-none"
                     type="text"
                     ref={renameInputRef}
-                    defaultValue=""
+                    defaultValue={renameInitialValue}
                     onKeyDown={e => {
                       if (e.key === 'Enter') {
                         const val = renameInputRef.current?.value?.trim()
@@ -4607,7 +4710,7 @@ end`
             </div>
             <div className="mx-2 mb-2">
               <div className="hw-textbox rounded-md px-2 py-1">
-                <div className="inner flex items-center gap-2 border px-1 py-0.5">
+                <div className="inner flex items-center gap-2">
                   <input
                     className="w-full border-none bg-transparent text-inherit outline-none"
                     type="password"
@@ -4637,6 +4740,10 @@ end`
           </div>
         </div>
       )}
+
+      {pendingBookmark && <PendingBookmarkDialog />}
+
+      {/* ImGui overlay is rendered in its own Electron window (F8) */}
 
       {showTestDialog && (
         <div className="flex h-full w-full items-center justify-center transition-colors select-none bg-black/50 pointer-events-auto z-[100]" style={{ position: 'fixed', inset: 0 }}>

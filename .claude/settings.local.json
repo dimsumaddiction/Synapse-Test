@@ -37,7 +37,8 @@
       "Bash(cp \"/Users/danny/Downloads/hw-main/custom-themes/Razer Synapse/editor.json\" /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/razer-synapse/editor.json)",
       "Bash(cp /Users/danny/Downloads/hw-main/custom-themes/elysian/theme.json /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/elysian/theme.json)",
       "Bash(cp /Users/danny/Downloads/hw-main/custom-themes/glassware/theme.json /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/glassware/theme.json)",
-      "Bash(cp \"/Users/danny/Downloads/hw-main/custom-themes/Razer Synapse/theme.json\" /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/razer-synapse/theme.json)"
+      "Bash(cp \"/Users/danny/Downloads/hw-main/custom-themes/Razer Synapse/theme.json\" /Users/danny/Downloads/synapse-ui-main/src/styles/default-themes/razer-synapse/theme.json)",
+      "Bash(git *)"
     ]
   }
 }

@@ -335,10 +335,6 @@ $hw-console-contents-background: $hw-bg !default;/*
         border: $hw-textbox-border;
         box-shadow: $hw-textbox-shadow;
 
-        .inner {
-            border-color: $hw-border;
-        }
-
         .caption {
             color: $hw-textbox-caption;
         }

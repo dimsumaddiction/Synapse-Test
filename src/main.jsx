@@ -11,6 +11,8 @@ const windowType = new URLSearchParams(window.location.search).get('window')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {windowType === 'console' ? <ConsoleWindow /> : windowType === 'editor' ? <EditorWindow /> : <App />}
+    {windowType === 'console' ? <ConsoleWindow />
+     : windowType === 'editor' ? <EditorWindow />
+     : <App />}
   </StrictMode>,
 )
